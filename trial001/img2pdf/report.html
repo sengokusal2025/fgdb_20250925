@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>modified-img2pdf.py アルゴリズム解説レポート</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #7f8c8d;
+            margin-top: 25px;
+        }
+        .code-block {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .flowchart {
+            background-color: #f0f8ff;
+            border: 2px solid #3498db;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .step {
+            background-color: #e8f4f8;
+            border-left: 4px solid #3498db;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .error-handling {
+            background-color: #fff5f5;
+            border-left: 4px solid #e74c3c;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        ul, ol {
+            padding-left: 20px;
+        }
+        .highlight {
+            background-color: #fff3cd;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>modified-img2pdf.py アルゴリズム解説レポート</h1>
+        
+        <h2>1. プログラム概要</h2>
+        <p>このPythonスクリプトは、指定されたフォルダ内の全てのPNG画像を1つのPDFファイルに変換するユーティリティプログラムです。PIL（Python Imaging Library）を使用して画像処理とPDF生成を行います。</p>
+
+        <h2>2. 主要関数の構成</h2>
+        
+        <h3>2.1 main()関数</h3>
+        <p>コマンドライン引数を処理し、メイン処理を実行する関数です。</p>
+        <div class="code-block">
+def main():
+    if len(sys.argv) > 1:
+        folder_path = sys.argv[1]
+    else:
+        folder_path = os.getcwd()
+    
+    result = convert_images_to_pdf(folder_path)
+    print(result)
+        </div>
+
+        <h3>2.2 convert_images_to_pdf()関数</h3>
+        <p>画像からPDFへの変換処理を担うメイン関数です。</p>
+
+        <h2>3. アルゴリズムの詳細フロー</h2>
+        
+        <div class="flowchart">
+            <h3>処理フローチャート</h3>
+            <div class="step">
+                <strong>Step 1: 入力検証</strong><br>
+                指定されたフォルダパスが有効なディレクトリかどうかを確認
+            </div>
+            <div class="step">
+                <strong>Step 2: ファイル検索</strong><br>
+                フォルダ内からPNG拡張子を持つファイルを検索・取得
+            </div>
+            <div class="step">
+                <strong>Step 3: ファイルソート</strong><br>
+                取得したPNGファイルをファイル名でアルファベット順にソート
+            </div>
+            <div class="step">
+                <strong>Step 4: 画像読み込み</strong><br>
+                各PNGファイルをPILのImageオブジェクトとして読み込み
+            </div>
+            <div class="step">
+                <strong>Step 5: 色空間変換</strong><br>
+                RGBA形式の画像をRGB形式に変換（PDF互換性のため）
+            </div>
+            <div class="step">
+                <strong>Step 6: PDF生成</strong><br>
+                最初の画像をベースとしてPDFを作成し、残りの画像を追加
+            </div>
+        </div>
+
+        <h2>4. 主要なアルゴリズム処理</h2>
+
+        <h3>4.1 ファイル検索アルゴリズム</h3>
+        <div class="code-block">
+png_files = [os.path.join(folder_path, f) for f in os.listdir(folder_path) 
+             if f.lower().endswith(('.png', '.png'))]
+        </div>
+        <p>リスト内包表記を使用して、指定フォルダ内の全ファイルから<span class="highlight">PNG拡張子</span>を持つファイルのみを抽出。大文字小文字を区別しない検索を実装。</p>
+
+        <h3>4.2 ソートアルゴリズム</h3>
+        <div class="code-block">
+png_files.sort()
+        </div>
+        <p>Pythonの標準sort()メソッドを使用してファイル名の辞書順ソートを実行。これにより、PDFページの順序が一貫性を保つ。</p>
+
+        <h3>4.3 画像処理アルゴリズム</h3>
+        <div class="code-block">
+for png_file in png_files:
+    img = Image.open(png_file)
+    if img.mode == 'RGBA':
+        img = img.convert('RGB')
+    images.append(img)
+        </div>
+        <p>各画像に対して以下の処理を実行：</p>
+        <ul>
+            <li>PILを使用したファイル読み込み</li>
+            <li>透明度チャンネル（Alpha）を持つRGBA画像の場合、RGB形式に変換</li>
+            <li>処理済み画像をリストに格納</li>
+        </ul>
+
+        <h3>4.4 PDF生成アルゴリズム</h3>
+        <div class="code-block">
+images[0].save(
+    output_path,
+    save_all=True,
+    append_images=images[1:],
+    resolution=100.0
+)
+        </div>
+        <p>PILの複数画像保存機能を使用：</p>
+        <ul>
+            <li><strong>save_all=True</strong>: 複数画像の一括保存を有効化</li>
+            <li><strong>append_images</strong>: 最初の画像以降を追加ページとして指定</li>
+            <li><strong>resolution=100.0</strong>: PDF解像度を100DPIに設定</li>
+        </ul>
+
+        <h2>5. エラーハンドリング</h2>
+        <div class="error-handling">
+            <h3>実装されている例外処理</h3>
+            <ol>
+                <li><strong>ディレクトリ存在チェック</strong>: 指定パスが無効な場合のエラー</li>
+                <li><strong>ファイル存在チェック</strong>: PNG画像が見つからない場合のエラー</li>
+                <li><strong>汎用例外処理</strong>: 画像読み込みやPDF生成時の予期しないエラー</li>
+            </ol>
+        </div>
+
+        <h2>6. アルゴリズムの特徴と評価</h2>
+        
+        <h3>6.1 長所</h3>
+        <ul>
+            <li><strong>シンプル性</strong>: 直感的で理解しやすいアルゴリズム構造</li>
+            <li><strong>安全性</strong>: 包括的なエラーハンドリングを実装</li>
+            <li><strong>一貫性</strong>: ファイルソートにより常に同じ順序でPDFを生成</li>
+            <li><strong>互換性</strong>: RGBA→RGB変換によりPDF互換性を確保</li>
+        </ul>
+
+        <h3>6.2 改善可能な点</h3>
+        <ul>
+            <li><strong>メモリ効率</strong>: 大量の画像を一度にメモリに読み込む</li>
+            <li><strong>ファイル形式</strong>: PNG以外の画像形式への対応不足</li>
+            <li><strong>重複チェック</strong>: endswith条件の重複（'.png', '.png'）</li>
+            <li><strong>カスタマイズ性</strong>: 解像度や出力ファイル名の固定</li>
+        </ul>
+
+        <h2>7. 計算量分析</h2>
+        <p><strong>時間計算量:</strong> O(n log n + n×m)<br>
+        <small>n: PNG ファイル数、m: 平均画像サイズ</small></p>
+        <ul>
+            <li>ファイルソート: O(n log n)</li>
+            <li>画像処理: O(n×m)</li>
+        </ul>
+        
+        <p><strong>空間計算量:</strong> O(n×m)<br>
+        <small>全画像を同時にメモリに保持</small></p>
+
+        <h2>8. 結論</h2>
+        <p>このアルゴリズムは、PNG画像をPDFに変換するという目的を効率的かつ安全に達成している。エラーハンドリングが充実しており、実用的なツールとして十分に機能する。一方で、メモリ効率やファイル形式の拡張性については改善の余地がある。</p>
+    </div>
+</body>
+</html>
