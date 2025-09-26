@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>FGDB Dual-Frame Interactive Visualization</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css">
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 2000;
+            position: relative;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header h1 {
+            margin: 0;
+            color: #2c3e50;
+            font-size: 22px;
+        }
+        .container {
+            display: flex;
+            height: calc(100vh - 80px);
+            gap: 10px;
+            padding: 10px;
+        }
+        .graph-frame {
+            flex: 1;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+        }
+        .graph-title {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            color: #34495e;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            font-size: 14px;
+        }
+        .mg-title {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .og-title {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        #mg-network, #og-network {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .control-panel {
+            display: flex;
+            gap: 10px;
+        }
+        .control-button {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        .control-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        .control-button.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .instructions {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 11px;
+            color: #7f8c8d;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            max-width: 250px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>FGDB Interactive Dual-Frame Visualization</h1>
+        <div class="control-panel">
+            <button class="control-button active" onclick="showBoth()">Both Graphs</button>
+            <button class="control-button" onclick="showMG()">Management Only</button>
+            <button class="control-button" onclick="showOG()">Operation Only</button>
+            <button class="control-button" onclick="resetViews()">Reset Layout</button>
+        </div>
+    </div>
+
+    <div class="container" id="container">
+        <div class="graph-frame" id="mg-frame">
+            <div class="graph-title mg-title">Management Graph (MG)</div>
+            <div id="mg-network"></div>
+        </div>
+        <div class="graph-frame" id="og-frame">
+            <div class="graph-title og-title">Operation Graph (OG)</div>
+            <div id="og-network"></div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <strong>Interactive Features:</strong><br>
+        • Drag nodes to reposition<br>
+        • Click nodes to copy node code<br>
+        • Click edges to copy function code<br>
+        • Mouse wheel to zoom<br>
+        • Drag background to pan
+    </div>
+
+    <script type="text/javascript">
+        // Global variables
+        var mgNetwork, ogNetwork;
+        var mgNodes, mgEdges, ogNodes, ogEdges;
+
+        function initializeGraphs() {
+            // Management Graph
+            mgNodes = new vis.DataSet([{"borderWidth": 2, "code": "ad4c2bc74699d49565a5e9ff21495da4c02154c9b8896ac93f4a7d7876954298", "color": {"background": "#FF6B6B", "border": "#E74C3C", "highlight": {"background": "#FF8E8E", "border": "#C0392B"}}, "font": {"face": "Arial", "size": 14}, "id": "MG_ROOT", "label": "ad4c2bc7", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "diamond", "size": 30, "title": "Code: ad4c2bc74699d49565a5e9ff21495da4c02154c9b8896ac93f4a7d7876954298\nName: ROOT\nType: root"}, {"borderWidth": 2, "code": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "color": {"background": "#45B7D1", "border": "#2196F3", "highlight": {"background": "#81C784", "border": "#1976D2"}}, "font": {"face": "Arial", "size": 14}, "id": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "label": "24145a11", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "ellipse", "size": 25, "title": "Code: 24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4\nName: d1\nType: data"}, {"borderWidth": 2, "code": "37b823e3e4e2d53d4ee6cd73e08576fd0693ff9e7d3e4eb895fed8c025dd79d7", "color": {"background": "#4ECDC4", "border": "#26A69A", "highlight": {"background": "#80CBC4", "border": "#00695C"}}, "font": {"face": "Arial", "size": 14}, "id": "37b823e3e4e2d53d4ee6cd73e08576fd0693ff9e7d3e4eb895fed8c025dd79d7", "label": "37b823e3", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "box", "size": 25, "title": "Code: 37b823e3e4e2d53d4ee6cd73e08576fd0693ff9e7d3e4eb895fed8c025dd79d7\nName: f1\nType: function"}, {"borderWidth": 2, "code": "d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a", "color": {"background": "#45B7D1", "border": "#2196F3", "highlight": {"background": "#81C784", "border": "#1976D2"}}, "font": {"face": "Arial", "size": 14}, "id": "d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a", "label": "d6d354ed", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "ellipse", "size": 25, "title": "Code: d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a\nName: y\nType: data"}]);
+            mgEdges = new vis.DataSet([{"arrows": {"to": {"enabled": true, "scaleFactor": 1}}, "color": {"color": "#999999", "highlight": "#333333"}, "from": "MG_ROOT", "selectionWidth": 3, "smooth": {"forceDirection": "vertical", "roundness": 0.4, "type": "cubicBezier"}, "to": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "width": 2}, {"arrows": {"to": {"enabled": true, "scaleFactor": 1}}, "color": {"color": "#999999", "highlight": "#333333"}, "from": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "selectionWidth": 3, "smooth": {"forceDirection": "vertical", "roundness": 0.4, "type": "cubicBezier"}, "to": "37b823e3e4e2d53d4ee6cd73e08576fd0693ff9e7d3e4eb895fed8c025dd79d7", "width": 2}, {"arrows": {"to": {"enabled": true, "scaleFactor": 1}}, "color": {"color": "#999999", "highlight": "#333333"}, "from": "37b823e3e4e2d53d4ee6cd73e08576fd0693ff9e7d3e4eb895fed8c025dd79d7", "selectionWidth": 3, "smooth": {"forceDirection": "vertical", "roundness": 0.4, "type": "cubicBezier"}, "to": "d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a", "width": 2}]);
+            var mgData = {nodes: mgNodes, edges: mgEdges};
+            var mgOptions = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "barnesHut": {
+            "avoidOverlap": 0,
+            "centralGravity": 0.3,
+            "damping": 0.09,
+            "gravitationalConstant": -80000,
+            "springConstant": 0.001,
+            "springLength": 250
+        },
+        "enabled": true,
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+            var mgContainer = document.getElementById('mg-network');
+            mgNetwork = new vis.Network(mgContainer, mgData, mgOptions);
+
+            // Operation Graph
+            ogNodes = new vis.DataSet([{"borderWidth": 2, "code": "ad4c2bc74699d49565a5e9ff21495da4c02154c9b8896ac93f4a7d7876954298", "color": {"background": "#FF6B6B", "border": "#E74C3C", "highlight": {"background": "#FF8E8E", "border": "#C0392B"}}, "font": {"face": "Arial", "size": 14}, "id": "OG_ROOT", "label": "ad4c2bc7", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "diamond", "size": 30, "title": "Code: ad4c2bc74699d49565a5e9ff21495da4c02154c9b8896ac93f4a7d7876954298\nName: ROOT\nType: root"}, {"borderWidth": 2, "code": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "color": {"background": "#45B7D1", "border": "#2196F3", "highlight": {"background": "#81C784", "border": "#1976D2"}}, "font": {"face": "Arial", "size": 14}, "id": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "label": "24145a11", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "ellipse", "size": 25, "title": "Code: 24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4\nName: d1\nType: data"}, {"borderWidth": 2, "code": "d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a", "color": {"background": "#45B7D1", "border": "#2196F3", "highlight": {"background": "#81C784", "border": "#1976D2"}}, "font": {"face": "Arial", "size": 14}, "id": "d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a", "label": "d6d354ed", "shadow": {"color": "rgba(0,0,0,0.3)", "enabled": true, "size": 10, "x": 3, "y": 3}, "shape": "ellipse", "size": 25, "title": "Code: d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a\nName: y\nType: data"}]);
+            ogEdges = new vis.DataSet([{"arrows": {"to": {"enabled": true, "scaleFactor": 1}}, "color": {"color": "#999999", "highlight": "#333333"}, "from": "OG_ROOT", "selectionWidth": 3, "smooth": {"forceDirection": "vertical", "roundness": 0.4, "type": "cubicBezier"}, "to": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "width": 2}, {"arrows": {"to": {"enabled": true, "scaleFactor": 1}}, "code": "37b823e3e4e2d53d4ee6cd73e08576fd0693ff9e7d3e4eb895fed8c025dd79d7", "color": {"color": "#999999", "highlight": "#333333"}, "font": {"align": "middle", "size": 12}, "from": "24145a11ba41dba21aec8a9759d7d4aff18e6138105cf6d47877ef27966866b4", "label": "37b823e3", "selectionWidth": 3, "smooth": {"forceDirection": "vertical", "roundness": 0.4, "type": "cubicBezier"}, "to": "d6d354edc01a2591e8a934e45a661e37333c280bfea2cd477d3af5a909fbff5a", "width": 2}]);
+            var ogData = {nodes: ogNodes, edges: ogEdges};
+            var ogOptions = {
+    "configure": {
+        "enabled": false
+    },
+    "edges": {
+        "color": {
+            "inherit": true
+        },
+        "smooth": {
+            "enabled": true,
+            "type": "dynamic"
+        }
+    },
+    "interaction": {
+        "dragNodes": true,
+        "hideEdgesOnDrag": false,
+        "hideNodesOnDrag": false
+    },
+    "physics": {
+        "barnesHut": {
+            "avoidOverlap": 0,
+            "centralGravity": 0.3,
+            "damping": 0.09,
+            "gravitationalConstant": -80000,
+            "springConstant": 0.001,
+            "springLength": 250
+        },
+        "enabled": true,
+        "stabilization": {
+            "enabled": true,
+            "fit": true,
+            "iterations": 1000,
+            "onlyDynamicEdges": false,
+            "updateInterval": 50
+        }
+    }
+};
+
+            var ogContainer = document.getElementById('og-network');
+            ogNetwork = new vis.Network(ogContainer, ogData, ogOptions);
+
+            // Add click events
+            addClickEvents();
+        }
+
+        function addClickEvents() {
+            // MG click events
+            mgNetwork.on("click", function(params) {
+                handleClick(params, mgNodes, mgEdges, "MG");
+            });
+
+            // OG click events
+            ogNetwork.on("click", function(params) {
+                handleClick(params, ogNodes, ogEdges, "OG");
+            });
+        }
+
+        function handleClick(params, nodes, edges, graphType) {
+            // Handle node clicks
+            if (params.nodes.length > 0) {
+                var nodeId = params.nodes[0];
+                var nodeData = nodes.get(nodeId);
+                if (nodeData && nodeData.code) {
+                    copyToClipboard(nodeData.code, 'Node', nodeData.label || nodeId);
+                }
+            }
+            // Handle edge clicks
+            else if (params.edges.length > 0) {
+                var edgeId = params.edges[0];
+                var edgeData = edges.get(edgeId);
+                if (edgeData && edgeData.code) {
+                    copyToClipboard(edgeData.code, 'Function Edge', edgeData.label || edgeId);
+                }
+            }
+        }
+
+        function copyToClipboard(code, itemType, label) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(code).then(
+                    function() {
+                        alert(itemType + ' code copied to clipboard:\n' +
+                              'Label: ' + label + '\n' +
+                              'Code: ' + code.substring(0, 16) + '...');
+                    },
+                    function(err) {
+                        alert('Failed to copy to clipboard.\n' +
+                              'Type: ' + itemType + '\n' +
+                              'Label: ' + label + '\n' +
+                              'Code: ' + code + '\n' +
+                              'Please copy manually.');
+                    }
+                );
+            } else {
+                alert('Clipboard API not available.\n' +
+                      'Type: ' + itemType + '\n' +
+                      'Label: ' + label + '\n' +
+                      'Code: ' + code + '\n' +
+                      'Please copy manually.');
+            }
+        }
+
+        // View control functions
+        function showBoth() {
+            document.getElementById('mg-frame').style.display = 'block';
+            document.getElementById('og-frame').style.display = 'block';
+            document.getElementById('mg-frame').style.flex = '1';
+            document.getElementById('og-frame').style.flex = '1';
+            updateButtonStates('both');
+            setTimeout(function() {
+                mgNetwork.fit();
+                ogNetwork.fit();
+            }, 100);
+        }
+
+        function showMG() {
+            document.getElementById('mg-frame').style.display = 'block';
+            document.getElementById('og-frame').style.display = 'none';
+            document.getElementById('mg-frame').style.flex = '1';
+            updateButtonStates('mg');
+            setTimeout(function() {
+                mgNetwork.fit();
+            }, 100);
+        }
+
+        function showOG() {
+            document.getElementById('mg-frame').style.display = 'none';
+            document.getElementById('og-frame').style.display = 'block';
+            document.getElementById('og-frame').style.flex = '1';
+            updateButtonStates('og');
+            setTimeout(function() {
+                ogNetwork.fit();
+            }, 100);
+        }
+
+        function resetViews() {
+            mgNetwork.fit();
+            ogNetwork.fit();
+        }
+
+        function updateButtonStates(active) {
+            var buttons = document.querySelectorAll('.control-button');
+            buttons.forEach(function(button) {
+                button.classList.remove('active');
+            });
+
+            if (active === 'both') buttons[0].classList.add('active');
+            if (active === 'mg') buttons[1].classList.add('active');
+            if (active === 'og') buttons[2].classList.add('active');
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            initializeGraphs();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+Function Block: f1
+Transformation: y = -5*x + 1
+
+Description:
+This function block applies a linear transformation to input data.
+For each input value x, it calculates the output value y using the formula: y = -5*x + 1
+
+Parameters:
+- Slope: -5
+- Intercept: 1
+
+Input: Numerical data in CSV format
+Output: Transformed numerical data in CSV format
+
+Usage:
+python func.py -i <input_code> -o <output_code>
+
+Example:
+If input x = 2, then output y = -5*(2) + 1 = -9

@@ -1,0 +1,37 @@
+# FGDB (Functional Graph DataBase) Requirements
+#
+# Required Python packages for the FGDB system
+# Install with: pip install -r requirements.txt
+
+# Core graph management library
+networkx>=3.1
+
+# Interactive web-based graph visualization (NEW - replaces matplotlib)
+pyvis>=0.3.2
+
+# Clipboard operations for interactive features (NEW)
+pyperclip>=1.8.2
+
+# Legacy visualization support (DEPRECATED - will be removed in future versions)
+# matplotlib>=3.5.0
+
+# Standard library dependencies (included with Python 3.x):
+# - os
+# - sys
+# - json
+# - hashlib
+# - pickle
+# - argparse
+# - subprocess
+# - shutil
+# - datetime
+# - re
+
+# Optional packages for enhanced functionality
+# pandas>=1.4.0        # For advanced data manipulation (if needed)
+# numpy>=1.21.0        # For numerical operations (matplotlib dependency)
+
+# Development and testing (optional)
+# pytest>=7.0.0        # For unit testing
+# black>=22.0.0        # For code formatting
+# flake8>=4.0.0        # For code linting
